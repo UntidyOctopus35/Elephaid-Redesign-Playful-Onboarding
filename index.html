@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Elephaid · Playful Onboarding</title>
+<link rel="stylesheet" href="styles.css" />
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="primitives.jsx"></script>
+<script type="text/babel" src="playful.jsx"></script>
+
+<script type="text/babel">
+const SCREENS = [
+  { key: 'welcome',   C: PlayfulWelcome,   label: 'Hi' },
+  { key: 'story',     C: PlayfulStory,     label: 'Meet Nalini' },
+  { key: 'threat',    C: PlayfulThreat,    label: 'The catch' },
+  { key: 'impact',    C: PlayfulImpact,    label: 'Impact' },
+  { key: 'pledge',    C: PlayfulPledge,    label: 'Pledge' },
+  { key: 'volunteer', C: PlayfulVolunteer, label: 'Volunteer' },
+  { key: 'done',      C: PlayfulDone,      label: 'Done' },
+];
+const FLOW_LENGTH = SCREENS.length;
+
+function Canvas() {
+  const noop = () => {};
+  return (
+    <div className="canvas-row">
+      {SCREENS.map((s, i) => {
+        const C = s.C;
+        return (
+          <div key={s.key} className="phone-cell">
+            <Phone>
+              <C go={noop} length={FLOW_LENGTH} idx={i} />
+            </Phone>
+            <div className="screen-label">
+              <span className="num">{String(i + 1).padStart(2, '0')}</span>
+              <span className="name">{s.label}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ClickableFlow() {
+  const STORAGE_KEY = 'elephaid-playful-onboarding-idx';
+  const [idx, setIdx] = React.useState(() => {
+    const v = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+    return isNaN(v) || v < 0 || v >= FLOW_LENGTH ? 0 : v;
+  });
+
+  React.useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, String(idx));
+  }, [idx]);
+
+  const go = (dest) => {
+    if (dest === 'next') setIdx(i => Math.min(FLOW_LENGTH - 1, i + 1));
+    else if (dest === 'prev') setIdx(i => Math.max(0, i - 1));
+    else if (dest === 'done') setIdx(FLOW_LENGTH - 1);
+    else {
+      const i = SCREENS.findIndex(s => s.key === dest);
+      if (i >= 0) setIdx(i);
+      else setIdx(i2 => Math.min(FLOW_LENGTH - 1, i2 + 1));
+    }
+  };
+
+  const Current = SCREENS[idx].C;
+
+  return (
+    <div className="playable">
+      <div className="playable-side">
+        <div className="section-label" style={{ marginBottom: 12 }}>Clickable flow</div>
+        <h2>Try it end to end.</h2>
+        <p>Tap through the flow like a first-time supporter. State is preserved between refreshes.</p>
+
+        <div className="playable-controls">
+          {SCREENS.map((s, i) => (
+            <button
+              key={s.key}
+              className={`pc-btn ${i === idx ? 'active' : ''}`}
+              onClick={() => setIdx(i)}
+            >{String(i + 1).padStart(2, '0')} · {s.label}</button>
+          ))}
+        </div>
+
+        <dl className="playable-meta">
+          <dt>Direction</dt><dd>Playful</dd>
+          <dt>Length</dt><dd>{FLOW_LENGTH} screens</dd>
+          <dt>Current</dt><dd>{SCREENS[idx].label}</dd>
+          <dt>Frame</dt><dd>iOS 390 × 844</dd>
+        </dl>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+        <Phone>
+          <Current go={go} length={FLOW_LENGTH} idx={idx} />
+        </Phone>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="pc-btn" onClick={() => go('prev')}>← Back</button>
+          <button className="pc-btn" onClick={() => go('next')}>Next →</button>
+          <button className="pc-btn" onClick={() => setIdx(0)}>↻ Restart</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorPreview() {
+  const noop = () => {};
+  return (
+    <div className="canvas-row">
+      <div className="phone-cell">
+        <Phone>
+          <PlayfulError go={noop} />
+        </Phone>
+        <div className="screen-label">
+          <span className="num">ERR</span>
+          <span className="name">Card declined</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="app-brand">
+          <div className="dot" />
+          ELEPHAID · PLAYFUL ONBOARDING
+        </div>
+        <div style={{ marginLeft: 16 }}>
+          <div className="app-title">First-time supporter flow</div>
+          <div className="app-sub">7 screens · cream + gold · iOS 390×844</div>
+        </div>
+      </header>
+
+      <main className="main">
+        <section>
+          <div className="section-label">Direction · <span style={{ color: '#851A46' }}>playful</span></div>
+          <p className="intro-note" style={{ marginTop: 10 }}>
+            <b>Goal:</b> get first-time supporters to donate, with an optional volunteer prompt.
+            &nbsp;<b>Shape:</b> Welcome → Story → Threat → Impact → Pledge → Volunteer → Done.
+            &nbsp;<b>This direction:</b> cream + gold palette forward, warm copy ("Hi friend"),
+            rounded cards, tactile buttons with lift. Maroon held back for weight and intent.
+          </p>
+          <p className="intro-note" style={{ marginTop: 6, fontStyle: 'italic', color: '#8C8C8C' }}>
+            390 × 844 · Playfair hero + Inter body · cream #FDF6E8 + accent blush #F5E8EE
+          </p>
+        </section>
+
+        <section>
+          <div className="section-label">Canvas overview · all screens side by side</div>
+          <Canvas />
+        </section>
+
+        <section>
+          <div className="section-label">Clickable prototype</div>
+          <ClickableFlow />
+        </section>
+
+        <section>
+          <div className="section-label">Error state · card declined</div>
+          <p className="intro-note" style={{ marginTop: 10, marginBottom: 16 }}>
+            How the Playful direction holds up when something goes wrong. Trust strip + safe re-try language.
+          </p>
+          <ErrorPreview />
+        </section>
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
